@@ -1,0 +1,24 @@
+# Copy to .dev.vars for `npm run preview:full`. NEVER commit .dev.vars.
+# In production, set these in Cloudflare → Workers & Pages → project → Settings → Variables and Secrets.
+
+ADMIN_TOKEN=change-me-to-a-long-random-string
+TRADING_ENABLED=false
+MAX_ORDER_QTY=100
+ALLOWED_SYMBOLS=
+DEFAULT_DATA_PROVIDER=demo
+DEFAULT_BROKER=simulated
+
+TRADINGVIEW_WEBHOOK_SECRET=another-long-random-string
+ALERT_FORWARD_URL=
+
+ALPACA_KEY_ID=
+ALPACA_SECRET_KEY=
+ALPACA_LIVE=false
+ALPACA_DATA_FEED=iex
+
+POLYGON_API_KEY=
+FINNHUB_API_KEY=
+
+CUSTOM_CANDLES_URL=
+CUSTOM_QUOTE_URL=
+CUSTOM_API_TOKEN=
