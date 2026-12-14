@@ -15,7 +15,7 @@ The `.pages.dev` URL is a temporary placeholder. When you buy a real domain, it 
 - Fraunces (display) + Inter (body), self-hosted via `next/font/google`
 - Cloudflare Pages for hosting, auto-deploys on push to `main`
 
-The marketing page has no backend. The private **Trade Center** at `/trade` adds a small API served by Cloudflare Pages Functions (`/functions`). See "Trade Center" below.
+No backend. No API routes. No runtime server components.
 
 ## Running locally
 
@@ -147,52 +147,6 @@ Track these yourself in a note, not a dashboard:
 - [ ] **Sixth FAQ pattern emerges** → uncomment and fill in the slot in `faq.tsx`
 - [ ] **Custom domain purchased** → run the custom-domain steps above
 - [ ] **You want analytics** → add Plausible (privacy-first, cookie-free, single script tag). Defer until there's traffic worth measuring.
-
-## Trade Center (`/trade`)
-
-A private charting and order-routing page. It's not linked from the homepage and is marked `noindex`.
-
-**What's on it**
-- **TradingView chart + ticker tape.** TradingView's free embeds, using their data. Works with zero setup.
-- **"Your data feed" chart.** TradingView's open-source Lightweight Charts, drawn from *your* backend (`/api/candles`), with volume and SMA 20/50 overlays.
-- **Quote panel, order ticket, account and positions, cancel orders.**
-- **Integrations panel.** Shows which platforms are plugged in and the exact TradingView webhook URL and alert message.
-
-**How it's built**
-
-```
-src/app/trade/page.tsx               page (static)
-src/components/trade/*               UI: TradingView embeds, native chart, ticker, panels
-src/lib/trading/                     shared types, demo feed, browser API client
-src/server/trading/                  backend (runs on Cloudflare, never shipped to browsers)
-  plugin.ts                          DataProvider and Broker interfaces: the plug-in contract
-  registry.ts                        list of plugged-in platforms (add new ones here)
-  providers/  demo, coinbase, alpaca, polygon, finnhub, custom
-  brokers/    simulated, alpaca
-  handlers.ts                        API logic, order validation, TradingView webhook
-functions/api/*                      Cloudflare Pages Functions routes (thin wrappers)
-```
-
-| Endpoint | Auth | What it does |
-|---|---|---|
-| `GET /api/providers` | public | Lists feeds and brokers and whether each is configured |
-| `GET /api/quote?symbol=&provider=` | public | Normalized quote |
-| `GET /api/candles?symbol=&interval=&provider=&limit=` | public | Normalized OHLCV bars |
-| `GET /api/account?broker=` | admin token | Account, positions, recent orders |
-| `POST /api/orders` / `DELETE /api/orders?id=` | admin token | Place or cancel orders |
-| `POST /api/webhooks/tradingview` | passphrase in body | TradingView alerts → forward and/or route an order |
-
-**Turning things on.** Set variables in Cloudflare → Workers & Pages → project → Settings → Variables and Secrets. Mark keys as *Secret*. Redeploy after changes. The full list with comments is in [`.dev.vars.example`](.dev.vars.example) and [`src/server/trading/env.ts`](src/server/trading/env.ts).
-
-1. `ADMIN_TOKEN`: a long random string. Unlocks the account and order panels (paste it on the page; it's kept in that browser tab only).
-2. Pick data: Coinbase (crypto) works with no key. For stocks, add `ALPACA_KEY_ID` + `ALPACA_SECRET_KEY` (free at alpaca.markets) or `POLYGON_API_KEY`. Set `DEFAULT_DATA_PROVIDER`.
-3. Brokerage: the same Alpaca keys enable the Alpaca broker in **paper** mode. Set `DEFAULT_BROKER=alpaca`. Live money needs `ALPACA_LIVE=true` as well. Leave it off until you've tested.
-4. `TRADING_ENABLED=true` is the master switch. Without it, every order and webhook trade is refused. Extra guardrails: `MAX_ORDER_QTY` (default 100), `ALLOWED_SYMBOLS`.
-5. TradingView alerts: set `TRADINGVIEW_WEBHOOK_SECRET`, then in TradingView: Create Alert → Notifications → Webhook URL `https://<your-site>/api/webhooks/tradingview`, message as shown in the Integrations panel. Webhooks need a paid TradingView plan. Optional `ALERT_FORWARD_URL` copies every alert to Zapier, Make, n8n, Slack or Discord.
-
-**Plugging in another platform.** Write one file in `src/server/trading/providers/` (data) or `src/server/trading/brokers/` (execution) implementing the interface in `plugin.ts`, add it to `registry.ts`, deploy. The API, UI and webhook pick it up automatically. Or skip the code: point `CUSTOM_CANDLES_URL` / `CUSTOM_QUOTE_URL` at any endpoint that returns the JSON shape described in `providers/custom.ts`.
-
-**Running it locally.** `npm run dev` shows the page with an in-browser demo feed (no API). For the full stack, copy `.dev.vars.example` to `.dev.vars`, fill it in, and run `npm run preview:full` (builds, then serves pages + functions on http://localhost:8788).
 
 ## Scope discipline — what this site will NOT do
 
